@@ -83,6 +83,8 @@ jobs:
             echo "z3-st hash mismatch — embed fallback not staged"
             exit 1
           fi
+          # The single-file build below reads build-info.json from Z3_ST_DIR.
+          cp /tmp/z3-st-build-info.json prototype/dist/wwwroot/z3-st/build-info.json
           echo "z3-st $Z3_INLINE_TAG staged for the embed fallback: $actual"
 
       # Also optional by design: the single-file builds are served on Pages so
@@ -96,6 +98,9 @@ jobs:
         env:
           Z3_ST_DIR: ${{ github.workspace }}/prototype/dist/wwwroot/z3-st
         run: |
+          # continue-on-error hides this step's failure from the run status —
+          # the annotation keeps it visible on the summary page.
+          trap 'echo "::warning::single-file Pages publish failed — dafny-verify.html/dafny-artifact.html not updated on Pages"' ERR
           node tools/make-dafny-artifact.mjs
           node tools/make-dafny-verify-html.mjs
           cp dist/dafny-artifact.html dist/dafny-verify.html dist/wwwroot/
