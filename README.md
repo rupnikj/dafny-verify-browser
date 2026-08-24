@@ -228,7 +228,22 @@ Alongside the hosted demo, two fully self-contained HTML files can be built
   minimal textarea UI, kept small enough for hosting environments with
   strict page-size limits and hardened for the harshest sandboxes.
 
-Both are built and uploaded by the [inline-tier
+### Get them
+
+Both files are published two ways on every push to `main` (after the
+browser gates pass):
+
+- **Open in the browser** — served on GitHub Pages, so a click runs the
+  whole demo from one file:
+  [dafny-verify.html](https://rupnikj.github.io/dafny-verify-browser/dafny-verify.html) ·
+  [dafny-artifact.html](https://rupnikj.github.io/dafny-verify-browser/dafny-artifact.html)
+  (save with right-click → Save As; they work offline and from `file://`)
+- **Download** — attached to the rolling
+  [`latest` release](https://github.com/rupnikj/dafny-verify-browser/releases/latest):
+  [dafny-verify.html](https://github.com/rupnikj/dafny-verify-browser/releases/latest/download/dafny-verify.html) ·
+  [dafny-artifact.html](https://github.com/rupnikj/dafny-verify-browser/releases/latest/download/dafny-artifact.html)
+
+They are also uploaded by the [inline-tier
 workflow](.github/workflows/inline-tier.yml) as the `dafny-single-file`
 artifact. Under the hood, `tools/make-dafny-artifact.mjs` assembles
 every assembly, the .NET runtime, and a single-threaded Z3,

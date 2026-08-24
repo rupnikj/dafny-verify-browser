@@ -7,8 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# contents: write for the rolling "latest" release (tag push + asset upload).
 permissions:
-  contents: read
+  contents: write
 
 env:
   DAFNY_SHA: a04eea4dab324219e438f94ccc5ff0abcad11d86
@@ -103,3 +104,27 @@ jobs:
             prototype/dist/dafny-artifact.html
             prototype/dist/dafny-verify.html
           if-no-files-found: error
+
+      # The rolling "latest" release makes the single files downloadable
+      # without a GitHub login or a dig through Actions: the tag moves to the
+      # gated commit and the assets are replaced in place.
+      - name: Update the rolling "latest" release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f latest
+          git push -f origin latest
+          cat > /tmp/release-notes.md <<EOF
+          One-file, zero-network Dafny verifiers — save the file, open it in a browser, and the whole pipeline (Dafny → Boogie → Z3) runs locally, even from \`file://\`.
+
+          - **dafny-verify.html** — the complete demo UI in a single file
+          - **dafny-artifact.html** — the minimal verifier, hardened for the harshest sandboxes
+
+          Built from ${GITHUB_SHA::7} on $(date -u +%Y-%m-%d); updated on every push to main after the browser gates pass. Both files are also served on [GitHub Pages](https://rupnikj.github.io/dafny-verify-browser/dafny-verify.html).
+          EOF
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest --title "Single-file builds (latest)" --notes-file /tmp/release-notes.md
+          gh release edit latest --title "Single-file builds (latest)" --notes-file /tmp/release-notes.md
+          gh release upload latest \
+            prototype/dist/dafny-artifact.html prototype/dist/dafny-verify.html --clobber

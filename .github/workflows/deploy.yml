@@ -66,6 +66,7 @@ jobs:
       # fails, the threaded demo still deploys and only the embed fallback is
       # absent.
       - name: Stage single-threaded Z3 for the embed/no-COI fallback (optional)
+        id: z3st
         continue-on-error: true
         env:
           Z3_INLINE_TAG: v0.3.0
@@ -83,6 +84,21 @@ jobs:
             exit 1
           fi
           echo "z3-st $Z3_INLINE_TAG staged for the embed fallback: $actual"
+
+      # Also optional by design: the single-file builds are served on Pages so
+      # they are linkable and downloadable without digging through Actions.
+      # They embed z3-st, so this needs the staged fallback; failures never
+      # block the threaded tier's deploy.
+      - name: Publish the single-file builds on Pages (optional)
+        if: steps.z3st.outcome == 'success'
+        continue-on-error: true
+        working-directory: prototype
+        env:
+          Z3_ST_DIR: ${{ github.workspace }}/prototype/dist/wwwroot/z3-st
+        run: |
+          node tools/make-dafny-artifact.mjs
+          node tools/make-dafny-verify-html.mjs
+          cp dist/dafny-artifact.html dist/dafny-verify.html dist/wwwroot/
 
       - name: Prepare Pages artifact
         run: touch prototype/dist/wwwroot/.nojekyll
