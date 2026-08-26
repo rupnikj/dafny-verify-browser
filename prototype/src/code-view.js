@@ -4,8 +4,9 @@
 // and --ed-* CSS custom properties, so views follow the page theme; only
 // CodeMirror's dark flag is baked per instance.
 import { EditorState } from "@codemirror/state";
-import { EditorView, drawSelection, highlightSpecialChars, lineNumbers } from "@codemirror/view";
+import { EditorView, drawSelection, highlightSpecialChars, keymap, lineNumbers } from "@codemirror/view";
 import { HighlightStyle, StreamLanguage, bracketMatching, syntaxHighlighting } from "@codemirror/language";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { tags } from "@lezer/highlight";
 
 const keywordWords = new Set([
@@ -45,6 +46,11 @@ function readQuoted(stream, quote) {
 
 const dafnyLanguage = StreamLanguage.define({
   name: "dafny",
+  // Enables toggleComment (Cmd-/ via defaultKeymap) wherever this language
+  // is attached to an editable view.
+  languageData: {
+    commentTokens: { line: "//", block: { open: "/*", close: "*/" } }
+  },
   startState: () => ({ blockComment: false, expectDefinition: false }),
   token(stream, state) {
     if (state.blockComment) {
@@ -202,6 +208,9 @@ const makeEditorTheme = dark => EditorView.theme({
 
 const boogieLanguage = StreamLanguage.define({
   name: "boogie",
+  languageData: {
+    commentTokens: { line: "//", block: { open: "/*", close: "*/" } }
+  },
   startState: () => ({ blockComment: false }),
   token(stream, state) {
     if (state.blockComment) {
@@ -257,6 +266,9 @@ const SMT_SORTS = new Set(["Bool", "Int", "Real", "String", "Array",
 
 const smtLanguage = StreamLanguage.define({
   name: "smtlib",
+  languageData: {
+    commentTokens: { line: ";" }
+  },
   startState: () => ({ head: false, defNext: false }),
   token(stream, state) {
     if (stream.eatSpace()) return null;
@@ -325,6 +337,10 @@ export function createCodeView(parent, language, doc, { readOnly = true, onDocCh
   ];
   if (readOnly) {
     extensions.push(EditorState.readOnly.of(true));
+  } else {
+    // Editable views get real editing affordances: undo/redo and the
+    // default bindings (which include Cmd-/ comment toggling).
+    extensions.push(history(), keymap.of([...defaultKeymap, ...historyKeymap]));
   }
   if (onDocChanged) {
     extensions.push(EditorView.updateListener.of(update => {

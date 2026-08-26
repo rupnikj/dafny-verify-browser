@@ -43,6 +43,20 @@ function shareFragmentFrom(hash) {
 // src/embed.js
 var source = document.querySelector("#source");
 var verifyButton = document.querySelector("#verify");
+source.addEventListener("keydown", (event) => {
+  if (!(event.metaKey || event.ctrlKey) || event.key !== "/") return;
+  event.preventDefault();
+  const { value, selectionStart, selectionEnd } = source;
+  const start = value.lastIndexOf("\n", selectionStart - 1) + 1;
+  const lineEnd = value.indexOf("\n", selectionEnd);
+  const end = lineEnd < 0 ? value.length : lineEnd;
+  const lines = value.slice(start, end).split("\n");
+  const code = lines.filter((line) => line.trim().length > 0);
+  const allCommented = code.length > 0 && code.every((line) => line.trimStart().startsWith("//"));
+  const toggled = lines.map((line) => line.trim().length === 0 ? line : allCommented ? line.replace(/^(\s*)\/\/ ?/, "$1") : line.replace(/^(\s*)/, "$1// ")).join("\n");
+  source.setRangeText(toggled, start, end, "select");
+  source.dispatchEvent(new Event("input", { bubbles: true }));
+});
 var verdict = document.querySelector("#verdict");
 var status = document.querySelector("#status");
 var problems = document.querySelector("#problems");

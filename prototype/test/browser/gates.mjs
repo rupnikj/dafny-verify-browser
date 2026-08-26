@@ -141,6 +141,20 @@ await gate("demo: threaded tier verifies Abs and rejects Bad", async page => {
     undefined, { timeout: BOOT_TIMEOUT });
   await page.click("#verify");
   await page.waitForSelector(".result-summary.is-success", { timeout: BOOT_TIMEOUT });
+  // Cmd-/ (Ctrl on this platform) toggles a line comment in the editor.
+  await page.click("#editor .cm-line");
+  await page.keyboard.press("ControlOrMeta+/");
+  const commented = await page.evaluate(() =>
+    document.querySelector("#editor .cm-line").textContent);
+  if (!commented.startsWith("// ")) {
+    throw new Error("Ctrl+/ did not comment the line: " + commented);
+  }
+  await page.keyboard.press("ControlOrMeta+/");
+  const uncommented = await page.evaluate(() =>
+    document.querySelector("#editor .cm-line").textContent);
+  if (uncommented.startsWith("// ")) {
+    throw new Error("Ctrl+/ did not uncomment the line: " + uncommented);
+  }
   // The divider between editor and panel drags (and persists via storage,
   // which is cleared here so later pages in this context start default).
   const panelBefore = await page.evaluate(() =>
@@ -510,6 +524,15 @@ await gate("anatomy: the pipeline essay computes all stages live", async page =>
   if (!simplified.includes("NOT the raw verification condition")) {
     throw new Error("anatomy path-simplified pane missing its label: " + simplified.slice(0, 200));
   }
+  // The editable stage-1 view has the default keymap: Ctrl+/ comments the
+  // line, and the doc change flips the button to Re-analyze.
+  await page.click("#stage-source .cm-line");
+  await page.keyboard.press("ControlOrMeta+/");
+  const analyzeLabel = await page.locator("#analyze").textContent();
+  if (analyzeLabel !== "Re-analyze") {
+    throw new Error("anatomy Ctrl+/ did not edit the doc (button: " + analyzeLabel + ")");
+  }
+  await page.keyboard.press("ControlOrMeta+/");
   // A failing program reveals the counterexample chapter.
   await page.click("#stage-source .cm-content");
   await page.keyboard.press("ControlOrMeta+A");
@@ -538,6 +561,17 @@ if (withZ3St) {
     const restored = await page.inputValue("#source");
     if (!restored.includes("method Double")) {
       throw new Error("embed did not restore the program from the fragment");
+    }
+    // Ctrl+/ toggles // comments in the plain-textarea editor too.
+    await page.focus("#source");
+    await page.evaluate(() => document.querySelector("#source").setSelectionRange(0, 0));
+    await page.keyboard.press("ControlOrMeta+/");
+    if (!(await page.inputValue("#source")).startsWith("// ")) {
+      throw new Error("embed Ctrl+/ did not comment the first line");
+    }
+    await page.keyboard.press("ControlOrMeta+/");
+    if ((await page.inputValue("#source")).startsWith("// ")) {
+      throw new Error("embed Ctrl+/ did not uncomment the first line");
     }
     if (await page.evaluate(() => crossOriginIsolated)) {
       throw new Error("embed test server unexpectedly cross-origin isolated");

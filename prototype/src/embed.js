@@ -13,6 +13,25 @@ import { encodeShareFragment, decodeShareFragment, shareFragmentFrom } from "./s
 
 const source = document.querySelector("#source");
 const verifyButton = document.querySelector("#verify");
+
+// Cmd-/ (Ctrl-/) toggles // line comments on the selected lines — the same
+// affordance the CodeMirror editors get from their default keymap.
+source.addEventListener("keydown", event => {
+  if (!(event.metaKey || event.ctrlKey) || event.key !== "/") return;
+  event.preventDefault();
+  const { value, selectionStart, selectionEnd } = source;
+  const start = value.lastIndexOf("\n", selectionStart - 1) + 1;
+  const lineEnd = value.indexOf("\n", selectionEnd);
+  const end = lineEnd < 0 ? value.length : lineEnd;
+  const lines = value.slice(start, end).split("\n");
+  const code = lines.filter(line => line.trim().length > 0);
+  const allCommented = code.length > 0 && code.every(line => line.trimStart().startsWith("//"));
+  const toggled = lines.map(line => line.trim().length === 0 ? line
+    : allCommented ? line.replace(/^(\s*)\/\/ ?/, "$1")
+    : line.replace(/^(\s*)/, "$1// ")).join("\n");
+  source.setRangeText(toggled, start, end, "select");
+  source.dispatchEvent(new Event("input", { bubbles: true }));
+});
 const verdict = document.querySelector("#verdict");
 const status = document.querySelector("#status");
 const problems = document.querySelector("#problems");
